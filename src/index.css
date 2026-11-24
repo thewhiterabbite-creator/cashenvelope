@@ -1,0 +1,56 @@
+
+:root{--bg:#F7F3EE;--card:#FFFDF9;--ink:#1C1409;--mute:#7a6e5f;--line:#e4dccf;--gold:#B8862A;--green:#3D6B45;--red:#8B3A2E;--amber:#8B6A1A;
+--FM:#5C7A4A;--VM:#7A5C8B;--FS:#4A6B8B;--VS:#8B6A3A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Jost,system-ui,sans-serif}
+h1,h2,h3,.money{font-family:Lora,Georgia,serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:22px;color:var(--gold)}
+nav{display:flex;flex-wrap:wrap}
+nav button{background:none;border:0;padding:8px 12px;font:inherit;cursor:pointer;border-radius:8px;color:var(--mute)}
+nav button.on{background:var(--ink);color:var(--bg)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 40px;font-size:13px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .l{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.stat .v{font-family:Lora,serif;font-size:22px}
+.pos{color:var(--green)}.neg{color:var(--red)}.mute{color:var(--mute)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);text-align:left;font-weight:500;padding:6px;border-bottom:1px solid var(--line)}
+td{padding:6px;border-bottom:1px solid #efe9df;vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap}
+.grp{border-left:5px solid var(--c);padding-left:12px}
+.grp h3{margin:0 0 8px;color:var(--c)}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+input.amt{width:100px;text-align:right}
+.b{font:inherit;padding:7px 14px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-block}
+.gold{background:var(--gold);border-color:var(--gold)}
+.g{font:inherit;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;display:inline-block}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px}
+.name{border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;padding:0;text-align:left;text-decoration:underline dotted var(--line);text-underline-offset:4px}
+.bar{height:6px;background:#eee4d5;border-radius:4px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--green)}
+.tag{font-size:12px;padding:1px 8px;border-radius:10px;background:#f1ebe0;color:var(--mute);white-space:nowrap}
+.note{font-size:13px;color:var(--mute)}
+.ro input,.ro select,.ro .g,.ro .x,.ro .name{pointer-events:none;opacity:.6}
+.scroll{overflow-x:auto}
+.modal-bg{position:fixed;inset:0;background:rgba(28,20,9,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal{background:var(--card);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+.modal h2{margin-top:0}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.icons{display:flex;flex-wrap:wrap;gap:4px}
+.icons button{font-size:20px;border:1px solid var(--line);background:#fff;border-radius:8px;width:38px;height:38px;cursor:pointer}
+.icons button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.welcome{max-width:560px;margin:30px auto}
+.welcome h2{font-size:28px;margin:0 0 6px}
+.steps{display:flex;gap:6px;margin-bottom:16px}.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--gold)}
+@media(max-width:640px){.hide-s{display:none}input.amt{width:80px}.two{grid-template-columns:1fr}}
+
+.ro .undo{pointer-events:auto;opacity:1}
+button:disabled{opacity:.6;cursor:default}
