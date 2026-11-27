@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
@@ -127,22 +127,28 @@ function Txt({ value, onSave, ...rest }) {
 const TUTORIAL = [
   { t: "Welcome to your budget 👋", tab: "budget", b: <>You start with a full set of envelopes for the most common bills and savings goals. Think of it as a starter budget. Over the next few steps you'll make it yours, then give every dollar you have a job.</> },
   { t: "1. Look over your envelopes", tab: "setup", b: <>The <b>Envelopes</b> tab lists every envelope in four groups:<ul><li><b>Fixed Monthly:</b> bills with a set amount and due date</li><li><b>Variable Monthly:</b> everyday spending that changes</li><li><b>Fixed Sinking Funds:</b> saving toward a known goal</li><li><b>Variable Sinking Funds:</b> saving for things that come up</li></ul></> },
-  { t: "2. Change an envelope", tab: "setup", b: <>Tap any envelope's name to open it. You can change its <b>name</b>, <b>icon</b>, <b>type</b> (which group it's in), <b>amount or goal</b>, how <b>often</b> the bill comes, and its <b>due date</b>. Press <b>Save</b> when you're done.<p className="note">Start with your biggest bills, like rent, so the suggestions match your real life.</p></> },
+  { t: "2. Change an envelope", tab: "setup", task: "edit", todo: "Your turn: tap an envelope name, change something (like the amount or due date) and press Save.", b: <>Tap any envelope's name to open it. You can change its <b>name</b>, <b>icon</b>, <b>type</b> (which group it's in), <b>amount or goal</b>, how <b>often</b> the bill comes, and its <b>due date</b>. Press <b>Save</b> when you're done.<p className="note">Start with your biggest bills, like rent, so the suggestions match your real life.</p></> },
   { t: "3. Add or delete envelopes", tab: "setup", b: <>Don't have a bill, like property taxes? Open it and choose <b>Delete</b>.<br />Missing something, like pet care? Press <b>+ Envelope</b> beside the group it belongs in.</> },
   { t: "4. Check your accounts", tab: "accounts", b: <>The <b>Accounts</b> tab shows the money you have right now in every account, from what you entered at setup. If a number is off, or you forgot an account, fix it under <b>Settings → Accounts</b>.<p className="note">Credit cards show as negative while you owe on them.</p></> },
-  { t: "5. Give your money to envelopes", tab: "budget", b: <>On the <b>Budget</b> tab, all of your money starts in <b>Not yet budgeted</b>. Type an amount in each envelope's <b>This period</b> box to move money into it. Press <b>Use $…</b> to take the suggested amount, or <b>Top up</b> to fill a savings goal.<p className="note">Start with bills due soonest, then everyday spending, then savings.</p></> },
+  { t: "5. Give your money to envelopes", tab: "budget", task: "alloc", todo: "Your turn: type an amount in one envelope's This period box, or press Use $… on one.", b: <>On the <b>Budget</b> tab, all of your money starts in <b>Not yet budgeted</b>. Type an amount in each envelope's <b>This period</b> box to move money into it. Press <b>Use $…</b> to take the suggested amount, or <b>Top up</b> to fill a savings goal.<p className="note">Start with bills due soonest, then everyday spending, then savings.</p></> },
   { t: "6. Get to $0.00", tab: "budget", b: <>Keep going until <b>Not yet budgeted</b> shows <b>$0.00</b>. That means every dollar has a job. If it turns red, you gave out more than you have. Lower an envelope until it's back to zero.<p>You can change any of this whenever you want. Reopen this tutorial anytime with the <b>Tutorial</b> button at the top.</p></> },
 ];
-function Tutorial({ go, close }) {
+const envSig = (D) => JSON.stringify(D.envelopes.map(({ _id, group, icon, name, need, freq, dueDay, dueMonth, saveOver }) => [_id, group, icon, name, need, freq, dueDay, dueMonth, saveOver]));
+function Tutorial({ D, p, go, close, hidden }) {
   const [i, setI] = useState(0);
   const s = TUTORIAL[i], last = i === TUTORIAL.length - 1;
-  useEffect(() => { go(s.tab); }, [i]);
-  return <div className="tut" role="dialog" aria-label="Tutorial">
-    <div className="row"><span className="note">Step {i + 1} of {TUTORIAL.length}</span><span className="sp" /><button className="x" aria-label="Close tutorial" onClick={close}>×</button></div>
+  const snap = useRef(null);
+  useEffect(() => { go(s.tab); snap.current = { env: envSig(D), budg: L.budgeted(D, p) }; }, [i]);
+  const done = !s.task || (snap.current && (s.task === "edit" ? envSig(D) !== snap.current.env : L.budgeted(D, p) > snap.current.budg));
+  const card = <div className={"tut" + (s.task ? " task" : "")} role="dialog" aria-modal={!s.task} aria-label="Tutorial">
+    <div className="row"><span className="note">Step {i + 1} of {TUTORIAL.length}</span></div>
     <h2>{s.t}</h2><div>{s.b}</div>
+    {s.task && <div className={"todo " + (done ? "ok" : "")}>{done ? "✅ Nice! You did it." : "👉 " + s.todo}</div>}
     <div className="row" style={{ marginTop: 12 }}>{i > 0 && <button className="g" onClick={() => setI(i - 1)}>Back</button>}<span className="sp" />
-      {last ? <button className="b gold" onClick={close}>Done</button> : <button className="b gold" onClick={() => setI(i + 1)}>Next</button>}</div>
+      {last ? <button className="b gold" onClick={close}>Finish</button> : <button className="b gold" disabled={!done} onClick={() => setI(i + 1)}>Next</button>}</div>
   </div>;
+  if (hidden) return null;
+  return s.task ? card : <div className="tut-bg">{card}</div>;
 }
 
 function Main({ D }) {
@@ -178,7 +184,7 @@ function Main({ D }) {
         {tab === "settings" && <Settings {...props} />}
       </main>
       <footer>Your budget is saved to your account. Envelopes never connects to your bank.</footer>
-      {tut && !editing && <Tutorial go={setTab} close={closeTut} />}
+      {tut && <Tutorial D={D} p={p} go={setTab} close={closeTut} hidden={!!editing} />}
       {editing && <EnvelopeModal D={D} p={p} env={editing} close={() => setEditing(null)} />}
     </>
   );

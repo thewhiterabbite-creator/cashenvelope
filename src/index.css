@@ -54,5 +54,9 @@ input.amt{width:100px;text-align:right}
 
 .ro .undo{pointer-events:auto;opacity:1}
 button:disabled{opacity:.6;cursor:default}
-.tut{position:fixed;right:16px;bottom:16px;max-width:380px;width:calc(100% - 32px);background:var(--card);border:2px solid var(--gold,#c9a227);border-radius:16px;padding:16px 18px;box-shadow:0 10px 30px rgba(28,20,9,.25);z-index:15;max-height:70vh;overflow:auto}
-.tut h2{margin:6px 0 8px;font-size:1.15rem}.tut ul{padding-left:18px;margin:6px 0}
+.tut-bg{position:fixed;inset:0;background:rgba(28,20,9,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+.tut{max-width:460px;width:100%;background:var(--card);border:2px solid var(--gold,#c9a227);border-radius:16px;padding:20px 22px;box-shadow:0 10px 40px rgba(28,20,9,.35);max-height:85vh;overflow:auto}
+.tut.task{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:calc(100% - 32px);z-index:30;max-height:45vh}
+.tut h2{margin:6px 0 8px;font-size:1.2rem}.tut ul{padding-left:18px;margin:6px 0}
+.todo{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff6d6;font-weight:600}.todo.ok{background:#e3f4e1}
+.tut button:disabled{opacity:.45;cursor:not-allowed}
