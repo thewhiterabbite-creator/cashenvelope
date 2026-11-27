@@ -74,7 +74,7 @@ function Onboarding() {
     setBusy(true);
     const accts = f.accounts.filter((a) => a.name.trim()).map((a) => ({ name: a.name.trim(), cents: c(a.bal) }));
     await setup({ name: f.name.trim(), sched: f.sched, start: f.start, end: L.periodEnd(f.start, f.sched),
-      accounts: accts.length ? accts : [{ name: "Checking", cents: 0 }], envelopes: f.useDefaults ? L.DEFAULTS : [], incomeCents: c(f.income) });
+      accounts: accts.length ? accts : [{ name: "Checking", cents: 0 }], envelopes: L.DEFAULTS, incomeCents: c(f.income) });
   }
   return (
     <>
@@ -99,9 +99,7 @@ function Onboarding() {
           <button className="g" onClick={() => set("accounts", [...f.accounts, { name: "", bal: "" }])}>+ Add account</button>
           <div className="row" style={{ marginTop: 16 }}><button className="g" onClick={() => setStep(1)}>Back</button><button className="b gold" onClick={() => setStep(3)}>Next</button></div></>}
         {step === 3 && <>
-          <h2>Your envelopes</h2><p>We can start you with {L.DEFAULTS.length} common envelopes, such as rent, groceries, vacation and repairs. You can rename, change or delete any of them later.</p>
-          <label className="row"><input type="radio" checked={f.useDefaults} onChange={() => set("useDefaults", true)} /> Start with the common envelopes</label>
-          <label className="row" style={{ margin: "8px 0 16px" }}><input type="radio" checked={!f.useDefaults} onChange={() => set("useDefaults", false)} /> Start empty, I'll make my own</label>
+          <h2>Your envelopes</h2><p>You'll start with {L.DEFAULTS.length} common envelopes, such as rent, groceries, vacation and repairs. You can rename, change or delete any of them later.</p>
           <div className="field"><label>Your take-home pay this period (optional)</label><input className="amt" placeholder="0.00" value={f.income} onChange={(e) => set("income", e.target.value)} /></div>
           <p className="note">Money already in your accounts starts in <b>"not yet budgeted"</b>. You'll give it to envelopes on the Budget page.</p>
           <div className="row"><button className="g" onClick={() => setStep(2)}>Back</button><button className="b gold" disabled={busy} onClick={finish}>{busy ? "Setting up…" : "Start budgeting"}</button></div></>}
