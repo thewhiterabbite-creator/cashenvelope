@@ -54,3 +54,5 @@ input.amt{width:100px;text-align:right}
 
 .ro .undo{pointer-events:auto;opacity:1}
 button:disabled{opacity:.6;cursor:default}
+.tut{position:fixed;right:16px;bottom:16px;max-width:380px;width:calc(100% - 32px);background:var(--card);border:2px solid var(--gold,#c9a227);border-radius:16px;padding:16px 18px;box-shadow:0 10px 30px rgba(28,20,9,.25);z-index:15;max-height:70vh;overflow:auto}
+.tut h2{margin:6px 0 8px;font-size:1.15rem}.tut ul{padding-left:18px;margin:6px 0}
