@@ -133,7 +133,7 @@ const TUTORIAL = [
   { t: "5. Give your money to envelopes", tab: "budget", task: "alloc", todo: "Your turn: type an amount in one envelope's This period box, or press Use $… on one.", b: <>On the <b>Budget</b> tab, all of your money starts in <b>Not yet budgeted</b>. Type an amount in each envelope's <b>This period</b> box to move money into it. Press <b>Use $…</b> to take the suggested amount, or <b>Top up</b> to fill a savings goal.<p className="note">Start with bills due soonest, then everyday spending, then savings.</p></> },
   { t: "6. Get to $0.00", tab: "budget", b: <>Keep going until <b>Not yet budgeted</b> shows <b>$0.00</b>. That means every dollar has a job. If it turns red, you gave out more than you have. Lower an envelope until it's back to zero.<p>You can change any of this whenever you want. Reopen this tutorial anytime with the <b>Tutorial</b> button at the top.</p></> },
 ];
-const envSig = (D) => JSON.stringify(D.envelopes.map(({ _id, group, icon, name, need, freq, dueDay, dueMonth, saveOver }) => [_id, group, icon, name, need, freq, dueDay, dueMonth, saveOver]));
+const envSig = (D) => JSON.stringify([...D.envelopes].sort((a, b) => a._id.localeCompare(b._id)).map(({ _id, group, icon, name, need, freq, dueDay, dueMonth, saveOver, dues }) => [_id, group, icon, name, need, freq, dueDay, dueMonth, saveOver, dues]));
 function Tutorial({ D, p, go, close, hidden }) {
   const [i, setI] = useState(0);
   const s = TUTORIAL[i], last = i === TUTORIAL.length - 1;
@@ -288,7 +288,8 @@ function EnvelopeModal({ D, p, env, close }) {
   useEffect(() => { const k = (ev) => ev.key === "Escape" && close(); document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [close]);
   async function submit() {
     if (!e.name.trim()) return alert("Give the envelope a name.");
-    const fields = { group: e.group, icon: e.icon, name: e.name.trim(), need: c(need), freq: e.freq, dueDay: +e.dueDay, dueMonth: +e.dueMonth, saveOver: +e.saveOver || 0 };
+    const dues = fm && e.freq !== "monthly" ? L.duesOf(e) : undefined;
+    const fields = { group: e.group, icon: e.icon, name: e.name.trim(), need: c(need), freq: e.freq, dueDay: dues ? dues[0].d : +e.dueDay, dueMonth: dues ? dues[0].m : +e.dueMonth, saveOver: +e.saveOver || 0, ...(dues ? { dues } : {}) };
     await save(e._id ? { id: e._id, ...fields } : { ...fields, periodId: p._id, alloc: L.suggest(fields, D.profile.sched) });
     close();
   }
@@ -306,11 +307,16 @@ function EnvelopeModal({ D, p, env, close }) {
       <span className="note">{GROUP_HELP[e.group]}</span></div>
     {fm ? <>
       <div className="two"><div className="field"><label>Bill amount</label><input className="amt" style={{ width: "100%" }} value={need} onChange={(ev) => setNeed(ev.target.value)} /></div>
-        <div className="field"><label>How often</label><select value={e.freq} onChange={(ev) => set("freq", ev.target.value)}>{Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div></div>
-      <div className="two"><div className="field"><label>Due day</label><select value={e.dueDay} onChange={(ev) => set("dueDay", +ev.target.value)}><option value={0}>—</option>
+        <div className="field"><label>How often</label><select value={e.freq} onChange={(ev) => setE({ ...e, freq: ev.target.value, dues: L.duesOf(e, ev.target.value).slice(0, 1) })}>{Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div></div>
+      {e.freq === "monthly" ? <div className="field"><label>Due day</label><select value={e.dueDay} onChange={(ev) => set("dueDay", +ev.target.value)}><option value={0}>—</option>
         {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{ord(i + 1)}</option>)}</select></div>
-        {e.freq !== "monthly" ? <div className="field"><label>{e.freq === "quarterly" ? "First due month" : "Due month"}</label><select value={e.dueMonth} onChange={(ev) => set("dueMonth", +ev.target.value)}>
-          <option value={0}>—</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></div> : <div />}</div>
+      : <div className="field"><label>{L.duesOf(e).length === 1 ? "Due date" : `Due dates (${L.duesOf(e).length} payments a year)`}</label>
+        {L.duesOf(e).map((x, k) => { const upd = (f, val) => { const cur = L.duesOf(e), first = { ...cur[0], [f]: +val };
+            setE({ ...e, dues: k === 0 ? L.duesOf({ dues: [first] }, e.freq) : cur.map((y, j) => j === k ? { ...y, [f]: +val } : y) }); };
+          return <div key={k} className="row" style={{ marginBottom: 6 }}><span className="note" style={{ width: 70 }}>Payment {k + 1}</span>
+            <select aria-label={`Payment ${k + 1} month`} value={x.m} onChange={(ev) => upd("m", ev.target.value)}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>
+            <select aria-label={`Payment ${k + 1} day`} value={x.d} onChange={(ev) => upd("d", ev.target.value)}>{Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{ord(i + 1)}</option>)}</select></div>; })}
+        <span className="note">Pick the date each payment is due. Change the first one and the rest fill in, then adjust any that differ.</span></div>}
       <div className="field"><label>Save it over how many paychecks? (optional)</label>
         <input className="amt" style={{ width: 100 }} placeholder="auto" value={e.saveOver || ""} onChange={(ev) => set("saveOver", +ev.target.value || 0)} />
         <span className="note">Leave blank to spread it evenly until it's due. Set a smaller number to have it saved early.</span></div>
@@ -322,15 +328,34 @@ function EnvelopeModal({ D, p, env, close }) {
 
 // ================= Envelopes list =================
 function EnvelopeList({ D, openEnv }) {
+  const reorder = useMutation(api.budget.reorderEnvelopes).withOptimisticUpdate((store, { ids }) => {
+    const cur = store.getQuery(api.budget.load, {}); if (!cur?.envelopes) return;
+    const pos = Object.fromEntries(ids.map((id, i) => [id, i]));
+    store.setQuery(api.budget.load, {}, { ...cur, envelopes: cur.envelopes.map((e) => ({ ...e, order: pos[e._id] ?? e.order })).sort((a, b) => a.order - b.order) });
+  });
+  const [drag, setDrag] = useState(null), [over, setOver] = useState(null);
+  // move envelope `id` to sit where `target` is (same group), or one step with dir
+  function move(id, target) {
+    const ids = D.envelopes.map((e) => e._id), from = ids.indexOf(id), to = ids.indexOf(target);
+    if (from < 0 || to < 0 || from === to) return;
+    ids.splice(from, 1); ids.splice(to, 0, id); reorder({ ids });
+  }
   return <>
-    <div className="card note">Click any envelope to change its name, icon, type, amount, how often it's due and the due date.</div>
+    <div className="card note">Click any envelope to change its name, icon, type, amount, how often it's due and the due dates. Drag ⠿ (or use the arrows) to put them in the order you want.</div>
     {Object.keys(GROUPS).map((g) => { const list = D.envelopes.filter((e) => e.group === g), sk = g[1] === "S";
       return <div key={g} className="card grp" style={{ "--c": `var(--${g})` }}>
         <div className="row"><div><h3 style={{ margin: 0 }}>{GROUPS[g]}</h3><span className="note">{GROUP_HELP[g]}</span></div><span className="sp" /><button className="g" onClick={() => openEnv({ group: g })}>+ Envelope</button></div>
-        <div className="scroll"><table><thead><tr><th>Envelope</th><th className="n">{sk ? "Goal" : "Amount"}</th>{!sk && <th className="n">Per paycheck</th>}<th className="hide-s">Due</th></tr></thead><tbody>
-          {list.map((e) => <tr key={e._id}><td>{e.icon} <button className="name" onClick={() => openEnv(e)}>{e.name}</button></td><td className="n">{L.needLabel(e)}</td>
+        <div className="scroll"><table><thead><tr><th style={{ width: 70 }} /><th>Envelope</th><th className="n">{sk ? "Goal" : "Amount"}</th>{!sk && <th className="n">Per paycheck</th>}<th className="hide-s">Due</th></tr></thead><tbody>
+          {list.map((e, i) => <tr key={e._id} draggable onDragStart={(ev) => { setDrag(e._id); ev.dataTransfer.effectAllowed = "move"; }}
+            onDragOver={(ev) => { if (drag && D.envelopes.find((x) => x._id === drag)?.group === g) { ev.preventDefault(); setOver(e._id); } }}
+            onDragEnd={() => { setDrag(null); setOver(null); }} onDrop={(ev) => { ev.preventDefault(); if (drag) move(drag, e._id); setDrag(null); setOver(null); }}
+            className={(drag === e._id ? "dragging " : "") + (over === e._id && drag !== e._id ? "drop" : "")}>
+            <td className="nowrap"><span className="grip" title="Drag to move">⠿</span>
+              <button className="arrow" aria-label={`Move ${e.name} up`} disabled={i === 0} onClick={() => move(e._id, list[i - 1]._id)}>▲</button>
+              <button className="arrow" aria-label={`Move ${e.name} down`} disabled={i === list.length - 1} onClick={() => move(e._id, list[i + 1]._id)}>▼</button></td>
+            <td>{e.icon} <button className="name" onClick={() => openEnv(e)}>{e.name}</button></td><td className="n">{L.needLabel(e)}</td>
             {!sk && <td className="n">{fmt(L.suggest(e, D.profile.sched))}</td>}<td className="hide-s mute">{L.dueText(e)}</td></tr>)}
-          {!list.length && <tr><td colSpan={4} className="mute">None yet.</td></tr>}
+          {!list.length && <tr><td colSpan={5} className="mute">None yet.</td></tr>}
         </tbody></table></div></div>; })}
   </>;
 }

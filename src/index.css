@@ -60,3 +60,6 @@ button:disabled{opacity:.6;cursor:default}
 .tut h2{margin:6px 0 8px;font-size:1.2rem}.tut ul{padding-left:18px;margin:6px 0}
 .todo{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff6d6;font-weight:600}.todo.ok{background:#e3f4e1}
 .tut button:disabled{opacity:.45;cursor:not-allowed}
+.grip{cursor:grab;color:var(--mute,#8a7d68);font-size:1.1rem;padding:0 4px;user-select:none}
+.arrow{background:none;border:0;padding:2px 3px;font-size:.7rem;color:var(--mute,#8a7d68);cursor:pointer}.arrow:disabled{opacity:.25;cursor:default}
+tr.dragging{opacity:.4}tr.drop td{border-top:3px solid var(--gold,#c9a227)}.nowrap{white-space:nowrap}

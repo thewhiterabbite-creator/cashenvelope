@@ -16,6 +16,7 @@ export default defineSchema({
   envelopes: defineTable({
     userId: v.id("users"), group: v.string(), icon: v.string(), name: v.string(),
     need: v.number(), freq: v.string(), dueDay: v.number(), dueMonth: v.number(), saveOver: v.number(), order: v.number(),
+    dues: v.optional(v.array(v.object({ m: v.number(), d: v.number() }))), // every due date (month 1-12, day) for non-monthly bills
   }).index("by_user", ["userId"]),
   periods: defineTable({
     userId: v.id("users"), start: v.string(), end: v.string(), closed: v.boolean(),

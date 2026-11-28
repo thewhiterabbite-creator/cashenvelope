@@ -51,12 +51,19 @@ export function suggest(e, sched) {
   const between = e.freq === "monthly" ? perMonth : Math.round(ppy / FREQ[e.freq].per);
   return Math.round(e.need / between);
 }
+// Every due date of a non-monthly bill. Uses saved dates, else spaces them evenly from the first one.
+export function duesOf(e, freq = e.freq) {
+  const n = FREQ[freq]?.per || 1;
+  if (freq === "monthly") return [];
+  if (e.dues && e.dues.length === n) return e.dues;
+  const m0 = e.dues?.[0]?.m || e.dueMonth || 1, d0 = e.dues?.[0]?.d || e.dueDay || 1;
+  return Array.from({ length: n }, (_, i) => ({ m: ((m0 - 1 + i * (12 / n)) % 12) + 1, d: d0 }));
+}
 export function dueText(e) {
-  if (e.group !== "FM" || !e.dueDay) return "";
-  const d = ord(e.dueDay);
-  if (e.freq === "monthly") return `Monthly · ${d}`;
-  const m = e.dueMonth ? MONTHS[e.dueMonth - 1] + " " : "";
-  return `${FREQ[e.freq].label} · ${e.freq === "quarterly" ? "starting " + m : m}${d}`;
+  if (e.group !== "FM") return "";
+  if (e.freq === "monthly") return e.dueDay ? `Monthly · ${ord(e.dueDay)}` : "";
+  if (!e.dueDay && !e.dues) return "";
+  return duesOf(e).map((x) => `${MONTHS[x.m - 1]} ${x.d}`).join(" · ");
 }
 export function needLabel(e) {
   if (e.group === "VM") return fmt(e.need) + "/mo";

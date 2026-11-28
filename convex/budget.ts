@@ -25,6 +25,7 @@ const incomeV = v.object({
 const envelopeFields = {
   group: v.string(), icon: v.string(), name: v.string(), need: v.number(),
   freq: v.string(), dueDay: v.number(), dueMonth: v.number(), saveOver: v.number(),
+  dues: v.optional(v.array(v.object({ m: v.number(), d: v.number() }))),
 };
 
 // ---------- everything the app shows, in one subscription ----------
@@ -122,6 +123,13 @@ export const saveEnvelope = mutation({
       if (!per.closed) await ctx.db.patch(periodId, { alloc: { ...per.alloc, [newId]: alloc } });
     }
     return newId;
+  },
+});
+export const reorderEnvelopes = mutation({
+  args: { ids: v.array(v.id("envelopes")) },
+  handler: async (ctx, a) => {
+    const userId = await me(ctx);
+    for (const [i, id] of a.ids.entries()) { const d = await own(ctx, userId, id); if (d.order !== i) await ctx.db.patch(id, { order: i }); }
   },
 });
 export const deleteEnvelope = mutation({
