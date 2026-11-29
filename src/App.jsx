@@ -130,7 +130,7 @@ const TUTORIAL = [
   { t: "2. Change an envelope", tab: "setup", task: "edit", todo: "Your turn: tap an envelope name, change something (like the amount or due date) and press Save.", b: <>Tap any envelope's name to open it. You can change its <b>name</b>, <b>icon</b>, <b>type</b> (which group it's in), <b>amount or goal</b>, how <b>often</b> the bill comes, and its <b>due date</b>. Press <b>Save</b> when you're done.<p className="note">Start with your biggest bills, like rent, so the suggestions match your real life.</p></> },
   { t: "3. Add or delete envelopes", tab: "setup", b: <>Don't have a bill, like property taxes? Open it and choose <b>Delete</b>.<br />Missing something, like pet care? Press <b>+ Envelope</b> beside the group it belongs in.</> },
   { t: "4. Check your accounts", tab: "accounts", b: <>The <b>Accounts</b> tab shows the money you have right now in every account, from what you entered at setup. If a number is off, or you forgot an account, fix it under <b>Settings → Accounts</b>.<p className="note">Credit cards show as negative while you owe on them.</p></> },
-  { t: "5. Give your money to envelopes", tab: "budget", task: "alloc", todo: "Your turn: type an amount in one envelope's This period box, or press Use $… on one.", b: <>On the <b>Budget</b> tab, all of your money starts in <b>Not yet budgeted</b>. Type an amount in each envelope's <b>This period</b> box to move money into it. Press <b>Use $…</b> to take the suggested amount, or <b>Top up</b> to fill a savings goal.<p className="note">Start with bills due soonest, then everyday spending, then savings.</p></> },
+  { t: "5. Give your money to envelopes", tab: "budget", task: "alloc", todo: "Your turn: type an amount in one envelope's This period box, or press Fill $… on one.", b: <>On the <b>Budget</b> tab, all of your money starts in <b>Not yet budgeted</b>. Type an amount in each envelope's <b>This period</b> box to move money into it. Press <b>Fill $…</b> to put in the suggested amount, or <b>Top up</b> to fill a savings goal.<p className="note">Start with bills due soonest, then everyday spending, then savings.</p></> },
   { t: "6. Get to $0.00", tab: "budget", b: <>Keep going until <b>Not yet budgeted</b> shows <b>$0.00</b>. That means every dollar has a job. If it turns red, you gave out more than you have. Lower an envelope until it's back to zero.<p>Press <b>💾 Save progress</b> anytime to save your work. (Everything also saves as you go.)</p></> },
   { t: "7. Close the period on payday, not before", tab: "budget", b: <>Your budget runs one <b>pay period</b> at a time. The dates are at the top of the screen.<p>Only press <b>Close period</b> (at the bottom of the Budget page) when the period is <b>over</b>: on your next payday, after every transaction is in.</p><p>Closing carries every envelope's balance into the next pay period and starts you fresh there. If you close too early, your spending lands in the wrong period.</p><p className="note">Closed by mistake? Press <b>Undo close</b> right away, before adding anything to the new period.</p><p>Reopen this tutorial anytime with the <b>Tutorial</b> button at the top.</p></> },];
 const envSig = (D) => JSON.stringify([...D.envelopes].sort((a, b) => a._id.localeCompare(b._id)).map(({ _id, group, icon, name, need, freq, dueDay, dueMonth, saveOver, dues }) => [_id, group, icon, name, need, freq, dueDay, dueMonth, saveOver, dues]));
@@ -266,6 +266,7 @@ function Budget({ D, p, openEnv }) {
   const alloc = (id, cents) => setAlloc({ periodId: p._id, env: id, cents: cents || 0 });
   // Never let a button give out more than is left to budget: raising an envelope is capped at its current amount + what's left.
   const capTo = (a, want) => (want <= a ? want : Math.min(want, a + Math.max(0, rem)));
+  const give = (id, a, want) => { if (want > a && rem <= 0) return alert("You have nothing left to budget. Add income, or lower another envelope first."); alloc(id, capTo(a, want)); };
   const last = D.periods[D.periods.length - 1], prev = D.periods[D.periods.length - 2];
   const canUndo = p.closed && prev && p._id === prev._id && !L.txOf(D, last).length;
 
@@ -276,7 +277,7 @@ function Budget({ D, p, openEnv }) {
     if (today < p.end && !confirm(`Wait! This pay period doesn't end until ${L.fmtD(p.end)}.\n\nOnly close it after your last payday in it, once every transaction is in. Closing moves you to the NEXT pay period.\n\nClose it early anyway?`)) return;
     if (!confirm("Close this period and start your next one?")) return;
     const start = L.addDays(p.end, 1), open = {}, al = {}, acctOpen = {};
-    D.envelopes.forEach((e) => { open[e._id] = L.bal(D, p, e._id); al[e._id] = L.suggest(e, sched); });
+    D.envelopes.forEach((e) => { open[e._id] = L.bal(D, p, e._id); al[e._id] = 0; });
     D.accounts.forEach((a) => { acctOpen[a._id] = L.acctBal(D, p, a._id); });
     const seen = new Set();
     const incomes = p.incomes.filter((i) => { if (seen.has(i.source) && i.source !== "Paycheck") return false; seen.add(i.source); return true; })
@@ -320,8 +321,8 @@ function Budget({ D, p, openEnv }) {
             if (L.sink(e)) {
               const pct = e.need ? Math.min(100, Math.max(0, (b / e.need) * 100)) : 0;
               extra = <>{e.need ? (b >= e.need ? "✅" : <div className="bar" title={`${pct.toFixed(0)}% of goal`}><i style={{ width: pct + "%" }} /></div>) : null}
-                {e.need && o + sp < e.need && capTo(a, Math.max(0, e.need - o - sp)) > a ? <button className="g" title={capTo(a, e.need - o - sp) < e.need - o - sp ? "Puts in everything you have left to budget" : "Put in exactly what reaches the goal"} onClick={() => alloc(e._id, capTo(a, Math.max(0, e.need - o - sp)))}>Top up</button> : null}</>;
-            } else if (capTo(a, sg) !== a) extra = <button className="g" onClick={() => alloc(e._id, capTo(a, sg))}>Use {fmt(capTo(a, sg))}</button>;
+                {e.need && b < e.need ? <button className="g" title="Put in what reaches the goal (or whatever you have left to budget)" onClick={() => give(e._id, a, a + (e.need - b))}>Top up</button> : null}</>;
+            } else if (sg > a) extra = <button className="g" title="Fill this envelope with the suggested amount for one paycheck" onClick={() => give(e._id, a, sg)}>Fill {fmt(sg)}</button>;
             return <tr key={e._id}>
               <td>{e.icon} <button className="name" onClick={() => openEnv(e)}>{e.name}</button> {L.dueText(e) && <span className="tag">{L.dueText(e)}</span>}</td>
               <td className="n">{L.needLabel(e)}</td><td className={"n hide-s " + (o < 0 ? "neg" : "")}>{fmt(o)}</td>
@@ -353,7 +354,7 @@ function EnvelopeModal({ D, p, env, close }) {
     if (!e.name.trim()) return alert("Give the envelope a name.");
     const dues = fm && e.freq !== "monthly" ? L.duesOf(e) : undefined;
     const fields = { group: e.group, icon: e.icon, name: e.name.trim(), need: c(need), freq: e.freq, dueDay: dues ? dues[0].d : +e.dueDay, dueMonth: dues ? dues[0].m : +e.dueMonth, saveOver: +e.saveOver || 0, ...(dues ? { dues } : {}) };
-    await save(e._id ? { id: e._id, ...fields } : { ...fields, periodId: p._id, alloc: L.suggest(fields, D.profile.sched) });
+    await save(e._id ? { id: e._id, ...fields } : { ...fields });
     close();
   }
   async function remove() {
