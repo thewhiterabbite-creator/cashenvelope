@@ -345,18 +345,16 @@ function EnvelopeList({ D, openEnv }) {
     ids.splice(from, 1); ids.splice(to, 0, id); reorder({ ids });
   }
   return <>
-    <div className="card note">Click any envelope to change its name, icon, type, amount, how often it's due and the due dates. Drag ⠿ (or use the arrows) to put them in the order you want.</div>
+    <div className="card note">Click any envelope to change its name, icon, type, amount, how often it's due and the due dates. Drag ⠿ to put them in the order you want.</div>
     {Object.keys(GROUPS).map((g) => { const list = D.envelopes.filter((e) => e.group === g), sk = g[1] === "S";
       return <div key={g} className="card grp" style={{ "--c": `var(--${g})` }}>
         <div className="row"><div><h3 style={{ margin: 0 }}>{GROUPS[g]}</h3><span className="note">{GROUP_HELP[g]}</span></div><span className="sp" /><button className="g" onClick={() => openEnv({ group: g })}>+ Envelope</button></div>
-        <div className="scroll"><table><thead><tr><th style={{ width: 70 }} /><th>Envelope</th><th className="n">{sk ? "Goal" : "Amount"}</th>{!sk && <th className="n">Per paycheck</th>}<th className="hide-s">Due</th></tr></thead><tbody>
+        <div className="scroll"><table><thead><tr><th style={{ width: 28 }} /><th>Envelope</th><th className="n">{sk ? "Goal" : "Amount"}</th>{!sk && <th className="n">Per paycheck</th>}<th className="hide-s">Due</th></tr></thead><tbody>
           {list.map((e, i) => <tr key={e._id} draggable onDragStart={(ev) => { setDrag(e._id); ev.dataTransfer.effectAllowed = "move"; }}
             onDragOver={(ev) => { if (drag && D.envelopes.find((x) => x._id === drag)?.group === g) { ev.preventDefault(); setOver(e._id); } }}
             onDragEnd={() => { setDrag(null); setOver(null); }} onDrop={(ev) => { ev.preventDefault(); if (drag) move(drag, e._id); setDrag(null); setOver(null); }}
             className={(drag === e._id ? "dragging " : "") + (over === e._id && drag !== e._id ? "drop" : "")}>
-            <td className="nowrap"><span className="grip" title="Drag to move">⠿</span>
-              <button className="arrow" aria-label={`Move ${e.name} up`} disabled={i === 0} onClick={() => move(e._id, list[i - 1]._id)}>▲</button>
-              <button className="arrow" aria-label={`Move ${e.name} down`} disabled={i === list.length - 1} onClick={() => move(e._id, list[i + 1]._id)}>▼</button></td>
+            <td className="nowrap"><span className="grip" title="Drag to move">⠿</span></td>
             <td>{e.icon} <button className="name" onClick={() => openEnv(e)}>{e.name}</button></td><td className="n">{L.needLabel(e)}</td>
             {!sk && <td className="n">{fmt(L.suggest(e, D.profile.sched))}</td>}<td className="hide-s mute">{L.dueText(e)}</td></tr>)}
           {!list.length && <tr><td colSpan={5} className="mute">None yet.</td></tr>}
