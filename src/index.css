@@ -101,3 +101,36 @@ html,body{overflow-x:hidden;max-width:100%}
   .tut.task{bottom:calc(72px + env(safe-area-inset-bottom))}
   .env-grid{grid-template-columns:1fr 1fr;gap:8px}.env-card{padding:10px}.env-bal{font-size:1.15rem}
 }
+
+/* ---------- phones: tables become stacked boxes, no sideways scrolling ---------- */
+@media (max-width:700px){
+  body{font-size:13px}
+  h2{font-size:1.1rem}h3{font-size:1rem}
+  .scroll{overflow:visible}
+  main table,main tbody,main tr,main td{display:block;width:100%}
+  main thead{display:none}
+  main tbody tr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:var(--card)}
+  main td{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0!important;border:0!important;text-align:right;min-height:26px}
+  main td::before{content:attr(data-label);color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.04em;text-align:left;flex-shrink:0}
+  main td[data-label=""]::before{display:none}
+  main td:first-child{font-weight:600;justify-content:flex-start;flex-wrap:wrap;text-align:left}
+  main td:empty{display:none}
+  main td .row{justify-content:flex-end}
+  main td input:not([type=checkbox]):not(.amt){max-width:60%}
+  .stats div{padding:8px 10px}
+  /* bigger bottom bar */
+  nav{padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+  nav button{padding:6px 0;gap:3px}
+  .nav-ic{font-size:26px}.nav-l{font-size:11.5px}
+  main{padding-bottom:160px}
+  .left-box{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  .tut.task{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+@media (max-width:700px){
+  main td:first-child::before{display:none}
+  main td:has(> .row:empty),main td:has(> div:empty:only-child){display:none}
+  /* compact Left-to-budget pill on phones */
+  .left-box{flex-direction:row;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;width:auto}
+  .left-box span{font-size:10px}.left-box b{font-size:1rem}.left-box small{display:none}
+  .left-box .save.small{margin:0;padding:4px 8px;font-size:.75rem}
+}

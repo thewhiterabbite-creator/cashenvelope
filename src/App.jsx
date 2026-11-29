@@ -151,7 +151,22 @@ function Tutorial({ D, p, go, close, hidden }) {
   return s.task ? card : <div className="tut-bg">{card}</div>;
 }
 
+// On phones, tables become stacked boxes; each cell needs its column name as a label.
+function useCellLabels() {
+  useEffect(() => {
+    const label = () => document.querySelectorAll("main table").forEach((t) => {
+      const heads = [...t.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      t.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => {
+        const l = td.colSpan > 1 ? "" : heads[i] || ""; if (td.getAttribute("data-label") !== l) td.setAttribute("data-label", l); }));
+    });
+    label(); const mo = new MutationObserver(label);
+    mo.observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
+}
+
 function Main({ D }) {
+  useCellLabels();
   const [tab, setTab] = useState("dash");
   const [editing, setEditing] = useState(null), [menu, setMenu] = useState(false);
   const seenKey = "tutorialSeen:" + D.profile.userId;
