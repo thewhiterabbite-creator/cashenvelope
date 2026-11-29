@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery, useMutation, useConvexAuth } from "convex/react";
+import { useQuery, useMutation, useConvexAuth, useConvex } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { api } from "../convex/_generated/api";
@@ -131,8 +131,8 @@ const TUTORIAL = [
   { t: "3. Add or delete envelopes", tab: "setup", b: <>Don't have a bill, like property taxes? Open it and choose <b>Delete</b>.<br />Missing something, like pet care? Press <b>+ Envelope</b> beside the group it belongs in.</> },
   { t: "4. Check your accounts", tab: "accounts", b: <>The <b>Accounts</b> tab shows the money you have right now in every account, from what you entered at setup. If a number is off, or you forgot an account, fix it under <b>Settings → Accounts</b>.<p className="note">Credit cards show as negative while you owe on them.</p></> },
   { t: "5. Give your money to envelopes", tab: "budget", task: "alloc", todo: "Your turn: type an amount in one envelope's This period box, or press Use $… on one.", b: <>On the <b>Budget</b> tab, all of your money starts in <b>Not yet budgeted</b>. Type an amount in each envelope's <b>This period</b> box to move money into it. Press <b>Use $…</b> to take the suggested amount, or <b>Top up</b> to fill a savings goal.<p className="note">Start with bills due soonest, then everyday spending, then savings.</p></> },
-  { t: "6. Get to $0.00", tab: "budget", b: <>Keep going until <b>Not yet budgeted</b> shows <b>$0.00</b>. That means every dollar has a job. If it turns red, you gave out more than you have. Lower an envelope until it's back to zero.<p>You can change any of this whenever you want. Reopen this tutorial anytime with the <b>Tutorial</b> button at the top.</p></> },
-];
+  { t: "6. Get to $0.00", tab: "budget", b: <>Keep going until <b>Not yet budgeted</b> shows <b>$0.00</b>. That means every dollar has a job. If it turns red, you gave out more than you have. Lower an envelope until it's back to zero.<p>Press <b>💾 Save progress</b> anytime to save your work. (Everything also saves as you go.)</p></> },
+  { t: "7. Close the period on payday, not before", tab: "budget", b: <>Your budget runs one <b>pay period</b> at a time. The dates are at the top of the screen.<p>Only press <b>Close period</b> (at the bottom of the Budget page) when the period is <b>over</b>: on your next payday, after every transaction is in.</p><p>Closing carries every envelope's balance into the next pay period and starts you fresh there. If you close too early, your spending lands in the wrong period.</p><p className="note">Closed by mistake? Press <b>Undo close</b> right away, before adding anything to the new period.</p><p>Reopen this tutorial anytime with the <b>Tutorial</b> button at the top.</p></> },];
 const envSig = (D) => JSON.stringify([...D.envelopes].sort((a, b) => a._id.localeCompare(b._id)).map(({ _id, group, icon, name, need, freq, dueDay, dueMonth, saveOver, dues }) => [_id, group, icon, name, need, freq, dueDay, dueMonth, saveOver, dues]));
 function Tutorial({ D, p, go, close, hidden }) {
   const [i, setI] = useState(0);
@@ -201,6 +201,19 @@ const EnvSelect = ({ D, value, onChange, id, style }) => (
   </select>);
 
 // ================= Budget =================
+// "Save progress": everything already saves as you type; this waits for any in-flight saves and confirms it.
+function SaveButton({ small }) {
+  const convex = useConvex(); const [st, setSt] = useState("");
+  async function go() {
+    setSt("saving");
+    for (let i = 0; i < 50 && convex.connectionState().hasInflightRequests; i++) await new Promise((r) => setTimeout(r, 100));
+    const ok = !convex.connectionState().hasInflightRequests;
+    setSt(ok ? "saved" : "wait"); setTimeout(() => setSt(""), 3000);
+  }
+  return <button className={"b save " + (small ? "small" : "")} onClick={go} disabled={st === "saving"}>
+    {st === "saving" ? "Saving…" : st === "saved" ? "✅ Saved" : st === "wait" ? "Still saving, check your internet" : "💾 Save progress"}</button>;
+}
+
 function Budget({ D, p, openEnv }) {
   const setAlloc = useMutation(api.budget.setAlloc), setIncomes = useMutation(api.budget.setIncomes);
   const closeM = useMutation(api.budget.closePeriod), undoM = useMutation(api.budget.undoClose);
@@ -215,6 +228,8 @@ function Budget({ D, p, openEnv }) {
   async function close() {
     const un = L.txOf(D, p).filter((t) => !t.to && !t.env).length;
     if (un && !confirm(`${un} transaction(s) have no envelope yet. Close anyway?`)) return;
+    const today = L.iso(new Date());
+    if (today < p.end && !confirm(`Wait! This pay period doesn't end until ${L.fmtD(p.end)}.\n\nOnly close it after your last payday in it, once every transaction is in. Closing moves you to the NEXT pay period.\n\nClose it early anyway?`)) return;
     if (!confirm("Close this period and start your next one?")) return;
     const start = L.addDays(p.end, 1), open = {}, al = {}, acctOpen = {};
     D.envelopes.forEach((e) => { open[e._id] = L.bal(D, p, e._id); al[e._id] = L.suggest(e, sched); });
@@ -227,7 +242,7 @@ function Budget({ D, p, openEnv }) {
   }
   return (<>
     {!p.closed && <div className={"left-box " + (rem < 0 ? "neg" : rem === 0 ? "pos" : "")} aria-live="polite">
-      <span>Left to budget</span><b>{fmt(rem)}</b>{rem < 0 && <small>Too much given out</small>}{rem === 0 && <small>✅ Every dollar has a job</small>}</div>}
+      <span>Left to budget</span><b>{fmt(rem)}</b>{rem < 0 && <small>Too much given out</small>}{rem === 0 && <small>✅ Every dollar has a job</small>}<SaveButton small /></div>}
     {D.profile.name && <p style={{ marginTop: 0 }}>Hi {D.profile.name} 👋</p>}
     <div className="stats">
       <Stat l="Income received" v={fmt(inc)} /><Stat l="Budgeted this period" v={fmt(L.budgeted(D, p))} />
@@ -275,7 +290,7 @@ function Budget({ D, p, openEnv }) {
     })}
     <div className="card row">
       <div className="sp note">{p.closed ? "This period is closed. Its balances carried into the next period." : "When the period is over and every transaction is in, close it. Every envelope and account balance carries into your next pay period."}</div>
-      {!p.closed && <button className="b" onClick={close}>Close period</button>}
+      {!p.closed && <><SaveButton /><button className="b" onClick={close}>Close period</button></>}
       {canUndo && <button className="g undo" onClick={() => undoM({ periodId: last._id })}>Undo close</button>}
     </div>
   </>);
