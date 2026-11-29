@@ -221,7 +221,7 @@ function Dashboard({ D }) {
   const addM = useMutation(api.budget.addTransactions), ruleM = useMutation(api.budget.setRule);
   const [spend, setSpend] = useState(null); // envelope id with the open form
   const [f, setF] = useState({ amt: "", vendor: "", date: "", account: "" });
-  const total = L.envTotal(D, p), rem = L.remain(D, p);
+  const total = D.envelopes.reduce((t, e) => t + (p.open[e._id] || 0) + L.spent(D, p, e._id), 0), rem = L.remain(D, p);
   function open(e) {
     const today = L.iso(new Date());
     setF({ amt: "", vendor: "", date: today < p.start ? p.start : today > p.end ? p.end : today, account: D.accounts[0]?._id || "" }); setSpend(e._id);
@@ -233,11 +233,11 @@ function Dashboard({ D }) {
     setSpend(null);
   }
   return <>
-    <p style={{ marginTop: 0 }}>{D.profile.name ? `Hi ${D.profile.name} 👋 ` : ""}Here's what's in every envelope right now ({L.label(p)}).</p>
-    <div className="stats"><Stat l="In all envelopes" v={fmt(total)} /><Stat l="Left to budget" v={fmt(rem)} cls={rem < 0 ? "neg" : rem === 0 ? "pos" : ""} /></div>
+    <p style={{ marginTop: 0 }}>{D.profile.name ? `Hi ${D.profile.name} 👋 ` : ""}Here's what's in every envelope right now: what carried over when you closed your last period, minus what you've spent since. Money you give out on the Budget page shows up here after you close the period.</p>
+    <div className="stats"><Stat l="In all envelopes" v={fmt(total)} /></div>
     {Object.keys(GROUPS).map((g) => { const list = D.envelopes.filter((e) => e.group === g); if (!list.length) return null;
       return <div key={g} className="card grp" style={{ "--c": `var(--${g})` }}><h3 style={{ marginTop: 0 }}>{GROUPS[g]}</h3>
-        <div className="env-grid">{list.map((e) => { const b = L.bal(D, p, e._id), sp = -L.spent(D, p, e._id), start = b + sp;
+        <div className="env-grid">{list.map((e) => { const start = p.open[e._id] || 0, sp = -L.spent(D, p, e._id), b = start - sp; // closed-period balance minus spending since; this period's budgeting isn't counted
           const pct = start > 0 ? Math.max(0, Math.min(100, (b / start) * 100)) : 0;
           return <div key={e._id} className={"env-card " + (b < 0 ? "neg" : "")}>
             <div className="row"><span className="env-ic">{e.icon}</span><b className="sp">{e.name}</b></div>
