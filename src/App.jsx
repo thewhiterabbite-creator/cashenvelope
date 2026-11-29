@@ -207,6 +207,8 @@ function Budget({ D, p, openEnv }) {
   const sched = D.profile.sched, inc = L.income(p), rem = L.remain(D, p);
   const upInc = (id, k, v) => setIncomes({ periodId: p._id, incomes: p.incomes.map((i) => (i.id === id ? { ...i, [k]: v } : i)) });
   const alloc = (id, cents) => setAlloc({ periodId: p._id, env: id, cents: cents || 0 });
+  // Never let a button give out more than is left to budget: raising an envelope is capped at its current amount + what's left.
+  const capTo = (a, want) => (want <= a ? want : Math.min(want, a + Math.max(0, rem)));
   const last = D.periods[D.periods.length - 1], prev = D.periods[D.periods.length - 2];
   const canUndo = p.closed && prev && p._id === prev._id && !L.txOf(D, last).length;
 
@@ -224,6 +226,8 @@ function Budget({ D, p, openEnv }) {
     window.scrollTo(0, 0);
   }
   return (<>
+    {!p.closed && <div className={"left-box " + (rem < 0 ? "neg" : rem === 0 ? "pos" : "")} aria-live="polite">
+      <span>Left to budget</span><b>{fmt(rem)}</b>{rem < 0 && <small>Too much given out</small>}{rem === 0 && <small>✅ Every dollar has a job</small>}</div>}
     {D.profile.name && <p style={{ marginTop: 0 }}>Hi {D.profile.name} 👋</p>}
     <div className="stats">
       <Stat l="Income received" v={fmt(inc)} /><Stat l="Budgeted this period" v={fmt(L.budgeted(D, p))} />
@@ -257,8 +261,8 @@ function Budget({ D, p, openEnv }) {
             if (L.sink(e)) {
               const pct = e.need ? Math.min(100, Math.max(0, (b / e.need) * 100)) : 0;
               extra = <>{e.need ? (b >= e.need ? "✅" : <div className="bar" title={`${pct.toFixed(0)}% of goal`}><i style={{ width: pct + "%" }} /></div>) : null}
-                {e.need && o + sp < e.need ? <button className="g" title="Put in exactly what reaches the goal" onClick={() => alloc(e._id, Math.max(0, e.need - o - sp))}>Top up</button> : null}</>;
-            } else if (sg !== a) extra = <button className="g" onClick={() => alloc(e._id, sg)}>Use {fmt(sg)}</button>;
+                {e.need && o + sp < e.need && capTo(a, Math.max(0, e.need - o - sp)) > a ? <button className="g" title={capTo(a, e.need - o - sp) < e.need - o - sp ? "Puts in everything you have left to budget" : "Put in exactly what reaches the goal"} onClick={() => alloc(e._id, capTo(a, Math.max(0, e.need - o - sp)))}>Top up</button> : null}</>;
+            } else if (capTo(a, sg) !== a) extra = <button className="g" onClick={() => alloc(e._id, capTo(a, sg))}>Use {fmt(capTo(a, sg))}</button>;
             return <tr key={e._id}>
               <td>{e.icon} <button className="name" onClick={() => openEnv(e)}>{e.name}</button> {L.dueText(e) && <span className="tag">{L.dueText(e)}</span>}</td>
               <td className="n">{L.needLabel(e)}</td><td className={"n hide-s " + (o < 0 ? "neg" : "")}>{fmt(o)}</td>
