@@ -152,7 +152,7 @@ function Tutorial({ D, p, go, close, hidden }) {
 }
 
 function Main({ D }) {
-  const [tab, setTab] = useState("budget");
+  const [tab, setTab] = useState("dash");
   const [editing, setEditing] = useState(null);
   const seenKey = "tutorialSeen:" + D.profile.userId;
   const [tut, setTut] = useState(() => { try { return !localStorage.getItem(seenKey); } catch { return false; } });
@@ -166,7 +166,7 @@ function Main({ D }) {
     <>
       <header>
         <h1>Envelopes</h1>
-        <nav>{[["budget", "Budget"], ["tx", "Transactions"], ["accounts", "Accounts"], ["setup", "Envelopes"], ["settings", "Settings"]].map(([k, l]) =>
+        <nav>{[["dash", "Dashboard"], ["budget", "Budget"], ["tx", "Transactions"], ["accounts", "Accounts"], ["setup", "Envelopes"], ["settings", "Settings"]].map(([k, l]) =>
           <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>
         <div className="row">
           <select aria-label="Pay period" value={p._id} onChange={(e) => updateProfile({ cur: e.target.value })}>
@@ -177,6 +177,7 @@ function Main({ D }) {
         </div>
       </header>
       <main className={ro ? "ro" : ""}>
+        {tab === "dash" && <Dashboard D={D} openEnv={setEditing} />}
         {tab === "budget" && <Budget {...props} />}
         {tab === "tx" && <Transactions {...props} />}
         {tab === "accounts" && <Accounts {...props} />}
@@ -212,6 +213,47 @@ function SaveButton({ small }) {
   }
   return <button className={"b save " + (small ? "small" : "")} onClick={go} disabled={st === "saving"}>
     {st === "saving" ? "Saving…" : st === "saved" ? "✅ Saved" : st === "wait" ? "Still saving, check your internet" : "💾 Save progress"}</button>;
+}
+
+// ================= Dashboard: live envelope balances, quick spending =================
+function Dashboard({ D }) {
+  const p = [...D.periods].reverse().find((x) => !x.closed) || D.periods[D.periods.length - 1];
+  const addM = useMutation(api.budget.addTransactions), ruleM = useMutation(api.budget.setRule);
+  const [spend, setSpend] = useState(null); // envelope id with the open form
+  const [f, setF] = useState({ amt: "", vendor: "", date: "", account: "" });
+  const total = L.envTotal(D, p), rem = L.remain(D, p);
+  function open(e) {
+    const today = L.iso(new Date());
+    setF({ amt: "", vendor: "", date: today < p.start ? p.start : today > p.end ? p.end : today, account: D.accounts[0]?._id || "" }); setSpend(e._id);
+  }
+  async function save(e) {
+    const cents = c(f.amt); if (!cents) return alert("Enter an amount.");
+    await addM({ periodId: p._id, items: [{ date: f.date, vendor: f.vendor.trim() || e.name, env: e._id, cents: -cents, account: f.account }] });
+    if (f.vendor.trim()) ruleM({ key: L.ruleKey(f.vendor), env: e._id });
+    setSpend(null);
+  }
+  return <>
+    <p style={{ marginTop: 0 }}>{D.profile.name ? `Hi ${D.profile.name} 👋 ` : ""}Here's what's in every envelope right now ({L.label(p)}).</p>
+    <div className="stats"><Stat l="In all envelopes" v={fmt(total)} /><Stat l="Left to budget" v={fmt(rem)} cls={rem < 0 ? "neg" : rem === 0 ? "pos" : ""} /></div>
+    {Object.keys(GROUPS).map((g) => { const list = D.envelopes.filter((e) => e.group === g); if (!list.length) return null;
+      return <div key={g} className="card grp" style={{ "--c": `var(--${g})` }}><h3 style={{ marginTop: 0 }}>{GROUPS[g]}</h3>
+        <div className="env-grid">{list.map((e) => { const b = L.bal(D, p, e._id), sp = -L.spent(D, p, e._id), start = b + sp;
+          const pct = start > 0 ? Math.max(0, Math.min(100, (b / start) * 100)) : 0;
+          return <div key={e._id} className={"env-card " + (b < 0 ? "neg" : "")}>
+            <div className="row"><span className="env-ic">{e.icon}</span><b className="sp">{e.name}</b></div>
+            <div className={"env-bal money " + (b < 0 ? "neg" : "")}>{fmt(b)}</div>
+            {start > 0 && <div className="bar" title={`${pct.toFixed(0)}% left`}><i style={{ width: pct + "%" }} /></div>}
+            <div className="note">{sp ? `${fmt(sp)} spent this period` : "Nothing spent yet"}</div>
+            {spend === e._id ? <div className="spend">
+              <input className="amt" autoFocus placeholder="Amount" value={f.amt} onChange={(ev) => setF({ ...f, amt: ev.target.value })} onKeyDown={(ev) => ev.key === "Enter" && save(e)} />
+              <input placeholder="Where? (optional)" value={f.vendor} onChange={(ev) => setF({ ...f, vendor: ev.target.value })} />
+              <input type="date" aria-label="Date" value={f.date} min={p.start} max={p.end} onChange={(ev) => setF({ ...f, date: ev.target.value })} />
+              <AcctSelect D={D} value={f.account} onChange={(v) => setF({ ...f, account: v })} />
+              <div className="row"><button className="g" onClick={() => setSpend(null)}>Cancel</button><span className="sp" /><button className="b gold" onClick={() => save(e)}>Add</button></div>
+            </div> : <button className="g" onClick={() => open(e)}>– Spend</button>}
+          </div>; })}</div></div>; })}
+    <p className="note">Spending you add here shows on the Transactions page and lowers the envelope right away. Budget your next paycheck on the Budget page.</p>
+  </>;
 }
 
 function Budget({ D, p, openEnv }) {
