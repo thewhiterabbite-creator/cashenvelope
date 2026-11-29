@@ -370,7 +370,7 @@ function Transactions({ D, p }) {
   const card = D.accounts.find((a) => /credit/i.test(a.name)) || D.accounts[0];
   const today = L.iso(new Date());
   const [n, setN] = useState({ date: today >= p.start && today <= p.end ? today : p.start, vendor: "", amt: "", env: "", account: card?._id || "" });
-  const [t, setT] = useState({ amt: "", from: D.accounts[0]?._id || "", to: card?._id || "" });
+  const [t, setT] = useState({ date: L.iso(new Date()) > p.end ? p.end : L.iso(new Date()), amt: "", from: D.accounts[0]?._id || "", to: card?._id || "" });
   const [imp, setImp] = useState(card?._id || ""), [msg, setMsg] = useState("");
   const list = L.txOf(D, p).slice().sort((a, b) => b.date.localeCompare(a.date));
   const un = list.filter((x) => !x.to && !x.env).length;
@@ -383,7 +383,7 @@ function Transactions({ D, p }) {
   }
   async function transfer() {
     const cents = c(t.amt); if (!cents || t.from === t.to) return alert("Enter an amount and two different accounts.");
-    await addM({ periodId: p._id, items: [{ date: p.end, vendor: "Transfer", env: "", cents, account: t.from, to: t.to }] });
+    await addM({ periodId: p._id, items: [{ date: t.date || p.end, vendor: "Transfer", env: "", cents, account: t.from, to: t.to }] });
     setT({ ...t, amt: "" });
   }
   async function importCSV(ev) {
@@ -416,6 +416,7 @@ function Transactions({ D, p }) {
         <button className="b" onClick={add}>Add</button></div>
       <p className="note">Type spending as a positive number. Use a minus (−20) for a refund.</p>
       {D.accounts.length > 1 && <><div className="row"><b>Transfer</b>
+        <input type="date" aria-label="Transfer date" value={t.date} onChange={(e) => setT({ ...t, date: e.target.value })} />
         <input className="amt" placeholder="Amount" value={t.amt} onChange={(e) => setT({ ...t, amt: e.target.value })} />
         from <AcctSelect D={D} value={t.from} onChange={(v) => setT({ ...t, from: v })} /> to <AcctSelect D={D} value={t.to} onChange={(v) => setT({ ...t, to: v })} />
         <button className="g" onClick={transfer}>Add transfer</button></div>
