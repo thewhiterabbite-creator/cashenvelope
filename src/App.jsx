@@ -153,7 +153,7 @@ function Tutorial({ D, p, go, close, hidden }) {
 
 function Main({ D }) {
   const [tab, setTab] = useState("dash");
-  const [editing, setEditing] = useState(null);
+  const [editing, setEditing] = useState(null), [menu, setMenu] = useState(false);
   const seenKey = "tutorialSeen:" + D.profile.userId;
   const [tut, setTut] = useState(() => { try { return !localStorage.getItem(seenKey); } catch { return false; } });
   const closeTut = () => { setTut(false); try { localStorage.setItem(seenKey, "1"); } catch {} };
@@ -166,14 +166,16 @@ function Main({ D }) {
     <>
       <header>
         <h1>Envelopes</h1>
-        <nav>{[["dash", "Dashboard"], ["budget", "Budget"], ["tx", "Transactions"], ["accounts", "Accounts"], ["setup", "Envelopes"], ["settings", "Settings"]].map(([k, l]) =>
-          <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>
+        <nav>{[["dash", "Dashboard", "🏠"], ["budget", "Budget", "💵"], ["tx", "Transactions", "🧾"], ["accounts", "Accounts", "🏦"], ["setup", "Envelopes", "✉️"], ["settings", "Settings", "⚙️"]].map(([k, l, ic]) =>
+          <button key={k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); window.scrollTo(0, 0); }}><span className="nav-ic">{ic}</span><span className="nav-l">{l}</span></button>)}</nav>
         <div className="row">
           <select aria-label="Pay period" value={p._id} onChange={(e) => updateProfile({ cur: e.target.value })}>
             {D.periods.map((x) => <option key={x._id} value={x._id}>{L.label(x)}{x.closed ? " (closed)" : ""}</option>)}</select>
           {FEEDBACK_URL && <a className="g" href={FEEDBACK_URL} target="_blank" rel="noopener">Send feedback</a>}
-          <button className="g" onClick={() => setTut(true)}>Tutorial</button>
-          <button className="g" onClick={() => signOut()}>Sign out</button>
+          <span className="menu-wrap"><button className="g menu-btn" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
+            <span className={"menu " + (menu ? "open" : "")} onClick={() => setMenu(false)}>
+              <button className="g" onClick={() => setTut(true)}>Tutorial</button>
+              <button className="g" onClick={() => signOut()}>Sign out</button></span></span>
         </div>
       </header>
       <main className={ro ? "ro" : ""}>

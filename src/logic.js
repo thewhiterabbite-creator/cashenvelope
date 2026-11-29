@@ -38,7 +38,7 @@ export function periodEnd(start, sched) {
   return iso(new Date(y, m + 1, day - 1, 12));
 }
 export const fmtD = (s) => { if (!s) return ""; const [, m, d] = s.split("-"); return `${+m}/${+d}`; };
-export const label = (p) => `${fmtD(p.start)} – ${fmtD(p.end)}/${p.end.slice(0, 4)}`;
+export const label = (p) => `${fmtD(p.start)} – ${fmtD(p.end)}` + (p.end.slice(0, 4) === String(new Date().getFullYear()) ? "" : `/${p.end.slice(0, 4)}`);
 
 // ----- envelopes -----
 export const sink = (e) => e.group[1] === "S";
