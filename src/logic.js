@@ -9,7 +9,7 @@ export const GROUP_HELP = { FM: "Bills with a set amount and due date.", VM: "Ev
 export const SCHED = { weekly: { label: "Every week", ppy: 52 }, biweekly: { label: "Every two weeks", ppy: 26 }, semimonthly: { label: "Twice a month (1st & 15th)", ppy: 24 }, monthly: { label: "Once a month", ppy: 12 } };
 export const FREQ = { monthly: { label: "Monthly", per: 12 }, quarterly: { label: "Quarterly", per: 4 }, semiannual: { label: "Twice a year", per: 2 }, annual: { label: "Once a year", per: 1 } };
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const ICONS = ["🏠", "🧾", "⚡", "💧", "🚗", "🛡️", "📺", "📱", "🛒", "⛽", "🍽️", "🧴", "🎉", "✈️", "✂️", "👕", "🎄", "🎂", "🎁", "🎒", "💆", "🎭", "🏕️", "🩺", "🔧", "🐾", "📚", "💰"];
+export const ICONS = ["🏠", "🧾", "⚡", "💧", "🚗", "🛡️", "📺", "📱", "🛒", "⛽", "🍽️", "🧴", "🎉", "✈️", "✂️", "👕", "🎄", "🎂", "🎁", "🎒", "💆", "🎭", "🏕️", "🩺", "🔧", "🐾", "📚", "💰", "🎅", "🤶", "⛄", "❄️", "🕎", "🪔", "🌙", "☪️", "🕌", "🧧", "🏮", "🐉", "🎆", "🎇", "🥮", "🎑", "🎎", "🎏", "🐰", "🥚", "✝️", "🐣", "🍀", "☘️", "💘", "💝", "🌹", "🎃", "👻", "🦃", "🍂", "🥧", "🇺🇸", "🎗️", "🪅", "🌮", "💀", "🕯️", "✡️", "🍯", "🍎", "🫓", "🌸", "🎋", "🎐", "🪁", "🌈", "🎊", "🥂", "🍾", "🎈", "🎀", "🪩", "👰", "💍", "🎓", "🍼", "👶", "🌺", "🥁", "🐑", "🌕", "🔥", "🪷", "🛕", "⛪", "🕍", "🎵"];
 export const ord = (d) => d + (["th", "st", "nd", "rd"][d % 100 > 10 && d % 100 < 14 ? 0 : d % 10] || "th");
 
 // [group, icon, name, amount, freq, dueDay, dueMonth]

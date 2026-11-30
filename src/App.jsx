@@ -263,7 +263,7 @@ function Dashboard({ D }) {
             <div className="note">{sp ? `${fmt(sp)} spent this period` : "Nothing spent yet"}</div>
             {spend === e._id ? <div className="spend">
               <input className="amt" autoFocus placeholder="Amount" value={f.amt} onChange={(ev) => setF({ ...f, amt: ev.target.value })} onKeyDown={(ev) => ev.key === "Enter" && save(e)} />
-              <input placeholder="Where? (optional)" value={f.vendor} onChange={(ev) => setF({ ...f, vendor: ev.target.value })} />
+              <input placeholder="Vendor (optional)" value={f.vendor} onChange={(ev) => setF({ ...f, vendor: ev.target.value })} />
               <input type="date" aria-label="Date" value={f.date} min={p.start} max={p.end} onChange={(ev) => setF({ ...f, date: ev.target.value })} />
               <AcctSelect D={D} value={f.account} onChange={(v) => setF({ ...f, account: v })} />
               <div className="row"><button className="g" onClick={() => setSpend(null)}>Cancel</button><span className="sp" /><button className="b gold" onClick={() => save(e)}>Add</button></div>
@@ -482,7 +482,7 @@ function Transactions({ D, p }) {
     <div className="card"><h2 style={{ marginTop: 0 }}>Add spending</h2>
       <div className="row">
         <input type="date" value={n.date} onChange={(e) => setN({ ...n, date: e.target.value })} />
-        <input placeholder="Where" value={n.vendor} onChange={(e) => { const v = e.target.value, g = L.guess(D, v); setN({ ...n, vendor: v, env: g || n.env }); }} />
+        <input placeholder="Vendor" value={n.vendor} onChange={(e) => { const v = e.target.value, g = L.guess(D, v); setN({ ...n, vendor: v, env: g || n.env }); }} />
         <input className="amt" placeholder="Amount" value={n.amt} onChange={(e) => setN({ ...n, amt: e.target.value })} onKeyDown={(e) => e.key === "Enter" && add()} />
         <EnvSelect D={D} value={n.env} onChange={(v) => setN({ ...n, env: v })} />
         <AcctSelect D={D} value={n.account} onChange={(v) => setN({ ...n, account: v })} />
@@ -499,13 +499,13 @@ function Transactions({ D, p }) {
       <label className="b">Choose CSV file<input type="file" accept=".csv" hidden onChange={importCSV} /></label></div>
       <p className="note">{msg || "Download a CSV from your bank's website and choose it here. Duplicates are skipped, and the envelope is guessed from the store name. It learns from what you pick."}</p></div>
     <div className="card"><div className="row"><h2 style={{ margin: 0 }}>This period</h2><span className="sp" />{un > 0 && <span className="neg">{un} need an envelope</span>}</div>
-      <div className="scroll"><table><thead><tr><th>Date</th><th>Where</th><th>Envelope</th><th className="n">Amount</th><th className="hide-s">Account</th><th /></tr></thead><tbody>
+      <div className="scroll"><table><thead><tr><th>Date</th><th>Vendor</th><th>Envelope</th><th className="n">Amount</th><th>Account</th><th /></tr></thead><tbody>
         {list.map((x) => x.to ?
           <tr key={x._id}><td>{L.fmtD(x.date)}</td><td colSpan={2} className="mute">Transfer {acctName(D, x.account)} → {acctName(D, x.to)}</td><td className="n">{fmt(x.cents)}</td><td className="hide-s" />
             <td><button className="x" onClick={() => delM({ id: x._id })}>×</button></td></tr> :
           <tr key={x._id}><td>{L.fmtD(x.date)}</td><td>{x.vendor}</td>
             <td><EnvSelect D={D} value={x.env} style={x.env ? undefined : { borderColor: "var(--red)" }} onChange={(v) => assignM({ id: x._id, env: v, ruleKey: L.ruleKey(x.vendor) })} /></td>
-            <td className={"n " + (x.cents > 0 ? "pos" : "")}>{fmt(-x.cents)}</td><td className="hide-s">{acctName(D, x.account)}</td>
+            <td className={"n " + (x.cents > 0 ? "pos" : "")}>{fmt(-x.cents)}</td><td>{acctName(D, x.account)}</td>
             <td><button className="x" onClick={() => delM({ id: x._id })}>×</button></td></tr>)}
         {!list.length && <tr><td colSpan={6} className="mute">Nothing yet this period.</td></tr>}
       </tbody></table></div></div>
