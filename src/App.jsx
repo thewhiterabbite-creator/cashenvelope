@@ -437,6 +437,33 @@ function EnvelopeList({ D, openEnv }) {
 }
 
 // ================= Transactions =================
+// ================= edit one transaction =================
+function TxModal({ D, tx, close }) {
+  const editM = useMutation(api.budget.editTransaction);
+  const tr = !!tx.to;
+  const [f, setF] = useState({ date: tx.date, vendor: tx.vendor, env: tx.env, amt: dol(tr ? tx.cents : -tx.cents), account: tx.account, to: tx.to || "" });
+  const set = (k, v) => setF({ ...f, [k]: v });
+  useEffect(() => { const k = (ev) => ev.key === "Escape" && close(); document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [close]);
+  async function save() {
+    const cents = c(f.amt); if (!cents) return alert("Enter an amount.");
+    if (tr && f.account === f.to) return alert("Pick two different accounts.");
+    try { await editM({ id: tx._id, date: f.date, vendor: tr ? tx.vendor : f.vendor.trim(), env: tr ? "" : f.env, cents: tr ? cents : -cents, account: f.account, ...(tr ? { to: f.to } : {}) }); close(); }
+    catch (e) { alert(e.data || e.message); }
+  }
+  return <div className="modal-bg" onClick={(ev) => ev.target === ev.currentTarget && close()}><div className="modal" role="dialog" aria-label="Edit transaction">
+    <h2>{tr ? "Edit transfer" : "Edit transaction"}</h2>
+    <div className="two"><div className="field"><label>Date</label><input type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></div>
+      <div className="field"><label>Amount</label><input className="amt" style={{ width: "100%" }} value={f.amt} onChange={(e) => set("amt", e.target.value)} />
+        {!tr && <span className="note">Use a minus sign for a refund (−20.00).</span>}</div></div>
+    {tr ? <div className="two"><div className="field"><label>From</label><AcctSelect D={D} value={f.account} onChange={(v) => set("account", v)} /></div>
+        <div className="field"><label>To</label><AcctSelect D={D} value={f.to} onChange={(v) => set("to", v)} /></div></div>
+      : <><div className="field"><label>Vendor</label><input value={f.vendor} onChange={(e) => set("vendor", e.target.value)} /></div>
+        <div className="two"><div className="field"><label>Envelope</label><EnvSelect D={D} value={f.env} onChange={(v) => set("env", v)} /></div>
+          <div className="field"><label>Account</label><AcctSelect D={D} value={f.account} onChange={(v) => set("account", v)} /></div></div></>}
+    <div className="row" style={{ marginTop: 8 }}><span className="sp" /><button className="g" onClick={close}>Cancel</button><button className="b gold" onClick={save}>Save</button></div>
+  </div></div>;
+}
+
 // ================= Reconcile one account, QuickBooks-style =================
 function Reconcile({ D, p }) {
   const [acct, setAcct] = useState(D.accounts[0]?._id || "");
@@ -481,7 +508,7 @@ function Transactions({ D, p }) {
   const today = L.iso(new Date());
   const [n, setN] = useState({ date: today >= p.start && today <= p.end ? today : p.start, vendor: "", amt: "", env: "", account: card?._id || "" });
   const [t, setT] = useState({ date: L.iso(new Date()) > p.end ? p.end : L.iso(new Date()), amt: "", from: D.accounts[0]?._id || "", to: card?._id || "" });
-  const [imp, setImp] = useState(card?._id || ""), [msg, setMsg] = useState("");
+  const [imp, setImp] = useState(card?._id || ""), [msg, setMsg] = useState(""), [ed, setEd] = useState(null);
   const list = L.txOf(D, p).slice().sort((a, b) => b.date.localeCompare(a.date));
   const un = list.filter((x) => !x.to && !x.env).length;
 
@@ -539,13 +566,14 @@ function Transactions({ D, p }) {
       <div className="scroll"><table><thead><tr><th>Date</th><th>Vendor</th><th>Envelope</th><th className="n">Amount</th><th>Account</th><th /></tr></thead><tbody>
         {list.map((x) => x.to ?
           <tr key={x._id}><td>{L.fmtD(x.date)}</td><td colSpan={2} className="mute">Transfer {acctName(D, x.account)} → {acctName(D, x.to)}</td><td className="n">{fmt(x.cents)}</td><td className="hide-s" />
-            <td><button className="x" onClick={() => delM({ id: x._id })}>×</button></td></tr> :
+            <td className="nowrap">{!p.closed && <button className="g edit" onClick={() => setEd(x)}>Edit</button>}<button className="x" onClick={() => delM({ id: x._id })}>×</button></td></tr> :
           <tr key={x._id}><td>{L.fmtD(x.date)}</td><td>{x.vendor}</td>
             <td><EnvSelect D={D} value={x.env} style={x.env ? undefined : { borderColor: "var(--red)" }} onChange={(v) => assignM({ id: x._id, env: v, ruleKey: L.ruleKey(x.vendor) })} /></td>
             <td className={"n " + (x.cents > 0 ? "pos" : "")}>{fmt(-x.cents)}</td><td>{acctName(D, x.account)}</td>
-            <td><button className="x" onClick={() => delM({ id: x._id })}>×</button></td></tr>)}
+            <td className="nowrap">{!p.closed && <button className="g edit" onClick={() => setEd(x)}>Edit</button>}<button className="x" onClick={() => delM({ id: x._id })}>×</button></td></tr>)}
         {!list.length && <tr><td colSpan={6} className="mute">Nothing yet this period.</td></tr>}
       </tbody></table></div></div>
+    {ed && <TxModal D={D} tx={ed} close={() => setEd(null)} />}
     <Reconcile D={D} p={p} />
   </>;
 }

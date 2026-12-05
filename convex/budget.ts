@@ -227,6 +227,20 @@ async function setRuleIn(ctx: MutationCtx, userId: Id<"users">, key: string, env
   const r = await ctx.db.query("rules").withIndex("by_user_key", (q) => q.eq("userId", userId).eq("key", key)).unique();
   if (r) await ctx.db.patch(r._id, { env }); else await ctx.db.insert("rules", { userId, key, env });
 }
+export const editTransaction = mutation({
+  args: { id: v.id("transactions"), date: v.string(), vendor: v.string(), env: v.string(), cents: v.number(), account: v.string(), to: v.optional(v.string()) },
+  handler: async (ctx, { id, ...f }) => {
+    const userId = await me(ctx);
+    const t = await own(ctx, userId, id);
+    const per = await ctx.db.get(t.periodId);
+    if (per?.closed) throw new ConvexError("That pay period is closed");
+    const patch: any = { date: f.date, vendor: f.vendor, env: f.env, cents: f.cents, account: f.account };
+    if (t.to) patch.to = f.to;
+    // a changed amount or account no longer matches a statement check-off
+    if (f.cents !== t.cents || f.account !== t.account || (t.to && f.to !== t.to)) patch.cleared = [];
+    await ctx.db.patch(id, patch);
+  },
+});
 export const setCleared = mutation({
   args: { id: v.id("transactions"), account: v.string(), on: v.boolean() },
   handler: async (ctx, a) => {
