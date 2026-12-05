@@ -22,7 +22,7 @@ const ERR = {
   USERNAME_TAKEN: "There's already an account with that email. Try signing in.", RATE_LIMITED: "Too many tries. Wait a minute and try again.",
 };
 function AuthScreen() {
-  const [mode, setMode] = useState("signUp");
+  const [mode, setMode] = useState("signIn"); // private app: sign-ups are closed
   const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [err, setErr] = useState("");
   const si = useSignInWithUsernamePassword(api.auth), su = useSignUpWithUsernamePassword(api.auth);
   const pending = si.pending || su.pending;
@@ -47,8 +47,7 @@ function AuthScreen() {
           <input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "signUp" ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} disabled={pending} /></div>
         {err && <p className="neg">{err}</p>}
         <div className="row"><button className="b gold" disabled={pending}>{mode === "signUp" ? "Create account" : "Sign in"}</button><span className="sp" />
-          <button type="button" className="g" onClick={() => { setErr(""); setMode(mode === "signUp" ? "signIn" : "signUp"); }}>
-            {mode === "signUp" ? "I already have an account" : "Create a new account"}</button></div>
+</div>
       </form>
     </>
   );
