@@ -20,7 +20,7 @@ async function byUser(ctx: QueryCtx, table: "accounts" | "envelopes" | "periods"
 
 const incomeV = v.object({
   id: v.string(), source: v.string(), cents: v.number(),
-  received: v.boolean(), date: v.string(), account: v.string(),
+  received: v.boolean(), date: v.string(), account: v.string(), cleared: v.optional(v.boolean()),
 });
 const envelopeFields = {
   group: v.string(), icon: v.string(), name: v.string(), need: v.number(),
@@ -227,6 +227,16 @@ async function setRuleIn(ctx: MutationCtx, userId: Id<"users">, key: string, env
   const r = await ctx.db.query("rules").withIndex("by_user_key", (q) => q.eq("userId", userId).eq("key", key)).unique();
   if (r) await ctx.db.patch(r._id, { env }); else await ctx.db.insert("rules", { userId, key, env });
 }
+export const setCleared = mutation({
+  args: { id: v.id("transactions"), account: v.string(), on: v.boolean() },
+  handler: async (ctx, a) => {
+    const userId = await me(ctx);
+    const t = await own(ctx, userId, a.id);
+    const set = new Set<string>(t.cleared || []);
+    if (a.on) set.add(a.account); else set.delete(a.account);
+    await ctx.db.patch(a.id, { cleared: [...set] });
+  },
+});
 export const deleteTransaction = mutation({
   args: { id: v.id("transactions") },
   handler: async (ctx, a) => { const userId = await me(ctx); await own(ctx, userId, a.id); await ctx.db.delete(a.id); },

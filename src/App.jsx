@@ -47,7 +47,7 @@ function AuthScreen() {
           <input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "signUp" ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} disabled={pending} /></div>
         {err && <p className="neg">{err}</p>}
         <div className="row"><button className="b gold" disabled={pending}>{mode === "signUp" ? "Create account" : "Sign in"}</button><span className="sp" />
-</div>
+          {import.meta.env.DEV && <button type="button" className="g" onClick={() => setMode(mode === "signUp" ? "signIn" : "signUp")}>(test copy only) {mode === "signUp" ? "Sign in" : "Create account"}</button>}</div>
       </form>
     </>
   );
@@ -437,6 +437,44 @@ function EnvelopeList({ D, openEnv }) {
 }
 
 // ================= Transactions =================
+// ================= Reconcile one account, QuickBooks-style =================
+function Reconcile({ D, p }) {
+  const [acct, setAcct] = useState(D.accounts[0]?._id || "");
+  const setBank = useMutation(api.budget.setBank), clearM = useMutation(api.budget.setCleared), setIncomes = useMutation(api.budget.setIncomes);
+  if (!acct) return null;
+  const items = [
+    ...p.incomes.filter((i) => i.received && i.account === acct).map((i) => ({ key: "i" + i.id, date: i.date || p.start, what: i.source || "Income", cents: i.cents, on: !!i.cleared,
+      toggle: (on) => setIncomes({ periodId: p._id, incomes: p.incomes.map((x) => x.id === i.id ? { ...x, cleared: on } : x) }) })),
+    ...L.txOf(D, p).filter((t) => t.account === acct || t.to === acct).map((t) => ({ key: t._id, date: t.date,
+      what: t.to ? `Transfer ${t.account === acct ? "to " + acctName(D, t.to) : "from " + acctName(D, t.account)}` : t.vendor,
+      cents: t.to ? (t.account === acct ? -t.cents : t.cents) : t.cents, on: (t.cleared || []).includes(acct),
+      toggle: (on) => clearM({ id: t._id, account: acct, on }) })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  const begin = p.acctOpen[acct] || 0, stmt = p.bank[acct];
+  const cleared = begin + items.filter((x) => x.on).reduce((s, x) => s + x.cents, 0);
+  const diff = stmt == null ? null : stmt - cleared;
+  const done = items.filter((x) => x.on).length;
+  return <div className="card"><div className="row"><h2 style={{ margin: 0 }}>Reconcile</h2><span className="sp" />
+      <AcctSelect D={D} value={acct} onChange={setAcct} /></div>
+    <p className="note">Open your bank or card statement. Type its ending balance, then check off each line that matches. When the difference is $0.00, you're reconciled. Anything left unchecked is missing from your statement, or entered twice here.</p>
+    <div className="stats">
+      <Stat l="Beginning balance" v={fmt(begin)} />
+      <div className="stat"><div className="l">Statement ending balance</div><div className="v"><Amt cents={stmt ?? null} placeholder="Type it" onSave={(v) => setBank({ periodId: p._id, account: acct, cents: v ?? undefined })} /></div></div>
+      <Stat l={`Cleared (${done} of ${items.length})`} v={fmt(cleared)} />
+      <Stat l="Difference" v={diff == null ? "—" : fmt(diff)} cls={diff == null ? "" : diff === 0 ? "pos" : "neg"} />
+    </div>
+    {diff === 0 && <div className="todo ok">✅ Reconciled! Your checked lines match the statement.</div>}
+    <div className="scroll"><table><thead><tr><th>✓</th><th>Date</th><th>Description</th><th className="n">Amount</th></tr></thead><tbody>
+      {items.map((x) => <tr key={x.key} className={x.on ? "cleared" : ""}>
+        <td><input type="checkbox" aria-label={"Check off " + x.what} checked={x.on} onChange={(e) => x.toggle(e.target.checked)} /></td>
+        <td>{L.fmtD(x.date)}</td><td>{x.what}</td><td className={"n money " + (x.cents < 0 ? "" : "pos")}>{fmt(x.cents)}</td></tr>)}
+      {!items.length && <tr><td colSpan={4} className="mute">Nothing in this account this period.</td></tr>}
+    </tbody></table></div>
+    <div className="row" style={{ marginTop: 8 }}><span className="note sp">Ending balance in the app: <b>{fmt(L.acctBal(D, p, acct))}</b></span>
+      {done > 0 && <button className="g" onClick={() => items.filter((x) => x.on).forEach((x) => x.toggle(false))}>Uncheck all</button>}</div>
+  </div>;
+}
+
 function Transactions({ D, p }) {
   const addM = useMutation(api.budget.addTransactions), assignM = useMutation(api.budget.assign), delM = useMutation(api.budget.deleteTransaction), ruleM = useMutation(api.budget.setRule);
   const card = D.accounts.find((a) => /credit/i.test(a.name)) || D.accounts[0];
@@ -508,6 +546,7 @@ function Transactions({ D, p }) {
             <td><button className="x" onClick={() => delM({ id: x._id })}>×</button></td></tr>)}
         {!list.length && <tr><td colSpan={6} className="mute">Nothing yet this period.</td></tr>}
       </tbody></table></div></div>
+    <Reconcile D={D} p={p} />
   </>;
 }
 

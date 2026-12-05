@@ -134,3 +134,4 @@ html,body{overflow-x:hidden;max-width:100%}
   .left-box span{font-size:10px}.left-box b{font-size:1rem}.left-box small{display:none}
   .left-box .save.small{margin:0;padding:4px 8px;font-size:.75rem}
 }
+tr.cleared td{background:#eef7ec}

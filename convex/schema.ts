@@ -5,6 +5,7 @@ import { v } from "convex/values";
 const income = v.object({
   id: v.string(), source: v.string(), cents: v.number(),
   received: v.boolean(), date: v.string(), account: v.string(), // account = accounts _id
+  cleared: v.optional(v.boolean()), // checked off while reconciling
 });
 
 export default defineSchema({
@@ -30,6 +31,7 @@ export default defineSchema({
   transactions: defineTable({
     userId: v.id("users"), periodId: v.id("periods"), date: v.string(), vendor: v.string(),
     env: v.string(), cents: v.number(), account: v.string(), to: v.optional(v.string()),
+    cleared: v.optional(v.array(v.string())), // account ids this line is checked off in (a transfer touches two)
   }).index("by_user", ["userId"]).index("by_period", ["periodId"]),
   rules: defineTable({ userId: v.id("users"), key: v.string(), env: v.string() })
     .index("by_user_key", ["userId", "key"]),
